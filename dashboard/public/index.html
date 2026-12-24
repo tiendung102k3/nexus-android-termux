@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nexus Android Termux — Live Monitor</title>
+  <style>
+    :root { --bg: #0b1020; --panel: #121a30; --border: #24304f; --text: #e6ecff; --muted: #8ea0c9; --ok: #2dd4bf; --warn: #fbbf24; --bad: #f87171; --acc: #60a5fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); background: #0e1529; }
+    header h1 { margin: 0; font-size: 16px; letter-spacing: 0.3px; }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+    .ok { color: var(--ok); border-color: var(--ok); }
+    .bad { color: var(--bad); border-color: var(--bad); }
+    main { padding: 16px 20px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.8px; }
+    .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button { background: #1e2a4a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+    button:hover { border-color: var(--acc); }
+    input { background: #0b1224; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; flex: 1; min-width: 120px; }
+    pre { margin: 8px 0 0; font-size: 11px; color: #b9c9f0; background: #0a1020; padding: 8px; border-radius: 6px; overflow: auto; max-height: 220px; }
+    img { max-width: 100%; border-radius: 6px; border: 1px solid var(--border); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nexus Android Termux</h1>
+    <span id="status" class="badge bad">MCP Offline</span>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Host & Governor</h2>
+      <div class="row"><span>Dashboard Runtime</span><strong id="rt">-</strong></div>
+      <div class="row"><span>MCP Endpoint</span><strong id="mcp">-</strong></div>
+      <div class="row"><span>Managed Devices</span><strong id="devCount">0</strong></div>
+      <div class="row"><span>Max Thermal</span><strong id="temp">N/A</strong></div>
+      <div class="row"><span>Available RAM</span><strong id="ram">N/A</strong></div>
+      <div class="controls">
+        <input id="newDev" placeholder="Device serial / IP:5555" />
+        <button onclick="registerDev()">Register</button>
+        <button onclick="runDoctor()">Doctor</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sessions & Live Actions</h2>
+      <div id="sessions">No devices registered yet.</div>
+    </section>
+
+    <section class="card" style="grid-column: 1 / -1;">
+      <h2>Snapshot & Event Telemetry</h2>
+      <img id="snapImg" alt="" style="display:none;" />
+      <pre id="raw">Waiting for SSE stream...</pre>
+    </section>
+  </main>
+
+  <script>
+    async function callTool(name, args = {}) {
+      const res = await fetch("/api/tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, arguments: args }),
+      });
+      const json = await res.json();
+      document.getElementById("raw").textContent = JSON.stringify(json, null, 2);
+      if (name === "observe_snapshot" && json.ok && json.data?.base64) {
+        const img = document.getElementById("snapImg");
+        img.src = `data:image/jpeg;base64,${json.data.base64}`;
+        img.style.display = "block";
+      }
+      return json;
+    }
+    async function registerDev() {
+      const id = document.getElementById("newDev").value.trim();
+      if (!id) return;
+      await callTool("device_register", { device_id: id });
+    }
+    async function runDoctor() {
+      const res = await fetch("/api/doctor");
+      document.getElementById("raw").textContent = JSON.stringify(await res.json(), null, 2);
+    }
+    function render(ov) {
+      const st = document.getElementById("status");
+      st.textContent = ov.mcp_online ? "MCP Online" : "MCP Offline";
+      st.className = "badge " + (ov.mcp_online ? "ok" : "bad");
+      document.getElementById("rt").textContent = ov.dashboard_runtime;
+      document.getElementById("mcp").textContent = ov.mcp_url;
+      const sessions = ov.metrics?.sessions || [];
+      document.getElementById("devCount").textContent = String(sessions.length);
+      const gov = ov.metrics?.governor || {};
+      document.getElementById("temp").textContent = gov.max_thermal_c != null ? `${gov.max_thermal_c} °C` : "N/A";
+      document.getElementById("ram").textContent = gov.memory?.available_mb != null ? `${gov.memory.available_mb} MB` : "N/A";
+      const wrap = document.getElementById("sessions");
+      if (!sessions.length) {
+        wrap.innerHTML = "<div style='color:#8ea0c9;font-size:13px'>No devices registered yet.</div>";
+      } else {
+        wrap.innerHTML = sessions.map(s => `
+          <div style="padding:8px 0;border-bottom:1px solid #24304f;">
+            <div class="row"><strong>${s.device_id}</strong><span>${s.phase}</span></div>
+            <div class="row"><span>Screen / Tier0</span><span>${s.screen} | T0=${s.tier_runs?.tier0 ?? 0} T2=${s.tier_runs?.tier2 ?? 0}</span></div>
+            <div class="controls">
+              <button onclick='callTool("observe_state",{device_id:${JSON.stringify(s.device_id)}})'>State</button>
+              <button onclick='callTool("observe_snapshot",{device_id:${JSON.stringify(s.device_id)}})'>Snapshot</button>
+              <button onclick='callTool("task_pause",{device_id:${JSON.stringify(s.device_id)}})'>Pause</button>
+              <button onclick='callTool("task_resume",{device_id:${JSON.stringify(s.device_id)}})'>Resume</button>
+              <button onclick='callTool("task_cancel",{device_id:${JSON.stringify(s.device_id)}})'>Cancel</button>
+            </div>
+          </div>
+        `).join("");
+      }
+      document.getElementById("raw").textContent = JSON.stringify(ov, null, 2);
+    }
+    const es = new EventSource("/api/events");
+    es.addEventListener("telemetry", (ev) => render(JSON.parse(ev.data)));
+  </script>
+</body>
+</html>

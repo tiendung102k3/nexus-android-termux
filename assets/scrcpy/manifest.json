@@ -1,0 +1,11 @@
+{
+  "name": "scrcpy-server",
+  "version": "5.1",
+  "release_date": "2026-12-11T23:53:47Z",
+  "license": "Apache-2.0",
+  "asset_name": "scrcpy-server-v5.1",
+  "expected_size_bytes": 734514,
+  "download_url": "https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-server-v5.1",
+  "sha256": "7adb82c9634e015df3b34d7eef44a2a0fde4cd2a5d302a886e438e47f15c1739",
+  "note": "Protocol verified against Genymobile/scrcpy tag v5.1 ControlMessage.java, ControlMessageReader.java, DeviceMessageWriter.java, Binary.java, Streamer.java, and VideoCodec.java. SHA256 verified from official GitHub release download."
+}

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node.js
+node_modules/
+
+# Build artifacts & downloaded external binaries
+dist/
+assets/scrcpy/scrcpy-server-*
+*.tmp
+
+# OS / Editor / Logs
+.DS_Store
+*.log
+.env
+.env.*

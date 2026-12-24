@@ -1,0 +1,24 @@
+{
+  "devices": 3,
+  "frames_per_device": 120,
+  "total_frames": 360,
+  "elapsed_s": 5.291,
+  "aggregate_fps": 68.0,
+  "frame_pipeline_ms": {
+    "mean": 14.691,
+    "p50": 14.423,
+    "p95": 16.258,
+    "p99": 18.134
+  },
+  "tier_trigger_stats": {
+    "tier0_runs": 360,
+    "tier2_runs": 3,
+    "tier2_trigger_rate_pct": 0.83,
+    "heavy_frames_skipped_pct": 99.17
+  },
+  "peak_rss_mb": {
+    "before": 27.43,
+    "after": 27.57,
+    "delta": 0.14
+  }
+}

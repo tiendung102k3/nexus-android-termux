@@ -1,0 +1,16 @@
+{
+  "name": "nexus-android-termux",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Termux ARM64 Android Control MCP Engine (Python + Node.js)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/nexus-up.mjs",
+    "dashboard": "node dashboard/server.mjs",
+    "doctor": "python3 -m nexus_engine doctor",
+    "test": "python3 -m unittest discover -s tests -v"
+  }
+}

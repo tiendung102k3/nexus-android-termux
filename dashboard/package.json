@@ -1,0 +1,13 @@
+{
+  "name": "nexus-dashboard",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Node.js optional Web Dashboard for Nexus Android Automation Engine (Termux + Desktop).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

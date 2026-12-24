@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-android-termux"
+version = "0.3.0"
+description = "Termux ARM64 Android Control MCP Engine (Python + Node.js) with scrcpy v5.1 binary protocol, FFmpeg ARM NEON streaming decode, Visual State Engine, ByteTrack, and Continuous Executor."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+# Zero mandatory third-party Python packages — runs out-of-the-box on Termux ARM64.
+dependencies = []
+
+[project.optional-dependencies]
+u2-bridge = [
+    "uiautomator2>=3.2",
+    "adbutils>=2.7",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+nexus = "nexus_engine.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nexus_engine*"]

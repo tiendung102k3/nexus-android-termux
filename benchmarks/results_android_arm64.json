@@ -1,0 +1,73 @@
+{
+  "host": {
+    "edition": "termux-arm64",
+    "system": "Android",
+    "machine": "aarch64",
+    "release": "13",
+    "is_android_host": true,
+    "prefix": "/data/user/0/com.agy/files/usr",
+    "python_version": "3.14.10",
+    "cpu_count": 8
+  },
+  "memory": {
+    "total_mb": 3709.0,
+    "available_mb": 768.4,
+    "source": "/proc/meminfo"
+  },
+  "ffmpeg_recommended_h264": "h264",
+  "wire_protocol": {
+    "touch_iterations": 50000,
+    "touch_avg_us": 4.401,
+    "touch_ops_per_sec": 227239,
+    "text_iterations": 10000,
+    "text_avg_us": 2.389
+  },
+  "tier0_96x170_stride2": {
+    "resolution": "96x170",
+    "stride": 2,
+    "frames": 120,
+    "mean_ms": 10.1,
+    "p50_ms": 7.812,
+    "p95_ms": 14.439,
+    "p99_ms": 17.698,
+    "max_fps_single_thread": 99.0
+  },
+  "tier0_160x284_stride4": {
+    "resolution": "160x284",
+    "stride": 4,
+    "frames": 120,
+    "mean_ms": 14.104,
+    "p50_ms": 14.322,
+    "p95_ms": 18.187,
+    "p99_ms": 19.137,
+    "max_fps_single_thread": 70.9
+  },
+  "ffmpeg_h264_decode": {
+    "source_resolution": "720x1280",
+    "duration_s": 2,
+    "stream_size_kb": 1860.2,
+    "sw_cpu": {
+      "decoder": "h264",
+      "decoded_frames": 60,
+      "elapsed_s": 0.402,
+      "throughput_fps": 149.4,
+      "error": null
+    },
+    "hw_auto": {
+      "decoder": "h264",
+      "decoded_frames": 60,
+      "elapsed_s": 0.401,
+      "throughput_fps": 149.7,
+      "error": null
+    }
+  },
+  "token_efficiency_estimate": {
+    "nexus_task_chars": 444,
+    "nexus_est_tokens": 111,
+    "naive_xml_8steps_est_tokens": 56000,
+    "naive_screenshot_8steps_est_tokens": 9600,
+    "reduction_vs_xml_pct": 99.8,
+    "reduction_vs_screenshot_pct": 98.84,
+    "note": "Model estimate using chars/4 for text and 1200 tokens/image for 8 steps; exact billing depends on target LLM tokenizer."
+  }
+}
