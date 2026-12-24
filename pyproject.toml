@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus-android-termux"
-version = "0.3.0"
+version = "0.3.1"
 description = "Termux ARM64 Android Control MCP Engine (Python + Node.js) with scrcpy v5.1 binary protocol, FFmpeg ARM NEON streaming decode, Visual State Engine, ByteTrack, and Continuous Executor."
 readme = "README.md"
 license = { text = "MIT" }

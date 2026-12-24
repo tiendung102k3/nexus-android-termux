@@ -177,40 +177,68 @@ class ScrcpyStreamSession:
             stderr=asyncio.subprocess.PIPE,
         )
 
-        # Wait briefly for LocalServerSocket to bind on target
+        # Wait for LocalServerSocket to bind on target (adb forward accepts TCP before app_process binds,
+        # which causes an immediate EOF / IncompleteReadError on the first few attempts).
         last_err: Exception | None = None
-        for _ in range(30):
+        for _ in range(40):
+            if self._server_proc.returncode is not None:
+                out_b, err_b = await self._server_proc.communicate()
+                msg = (out_b + err_b).decode("utf-8", errors="replace").strip()
+                await self.close()
+                raise RuntimeError(f"scrcpy-server exited ({self._server_proc.returncode}): {msg}")
             try:
                 await self.connect_tcp("127.0.0.1", port)
                 return
-            except OSError as exc:
+            except (OSError, asyncio.IncompleteReadError, EOFError, asyncio.TimeoutError) as exc:
                 last_err = exc
+                await self._close_sockets()
                 await asyncio.sleep(0.1)
         await self.close()
         raise RuntimeError(f"Failed to connect to scrcpy-server on tcp:{port}: {last_err}")
 
+    async def _close_sockets(self) -> None:
+        for w in (self._video_writer, self._ctrl_writer):
+            if w is not None:
+                w.close()
+                try:
+                    await w.wait_closed()
+                except OSError:
+                    pass
+        self._video_reader = None
+        self._video_writer = None
+        self._ctrl_reader = None
+        self._ctrl_writer = None
+
     async def connect_tcp(self, host: str, port: int, start_decoder: bool = True) -> None:
         """Connect video + optional control sockets directly (usable for live ADB forward or tests)."""
-        self._video_reader, self._video_writer = await asyncio.open_connection(host, port)
-        if self.options.send_dummy_byte:
-            dummy = await asyncio.wait_for(self._video_reader.readexactly(1), timeout=5.0)
-            if dummy != b"\x00":
-                raise RuntimeError(f"Unexpected scrcpy dummy byte: {dummy!r}")
-
-        if self.options.control:
-            self._ctrl_reader, self._ctrl_writer = await asyncio.open_connection(host, port)
-
-        if self.options.send_device_meta:
-            raw_name = await asyncio.wait_for(
-                self._video_reader.readexactly(DEVICE_NAME_FIELD_LENGTH), timeout=5.0
+        try:
+            self._video_reader, self._video_writer = await asyncio.wait_for(
+                asyncio.open_connection(host, port), timeout=3.0
             )
-            self.device_name = parse_device_name(raw_name)
+            if self.options.send_dummy_byte:
+                dummy = await asyncio.wait_for(self._video_reader.readexactly(1), timeout=3.0)
+                if dummy != b"\x00":
+                    raise RuntimeError(f"Unexpected scrcpy dummy byte: {dummy!r}")
 
-        if self.options.send_codec_meta:
-            codec_hdr = await asyncio.wait_for(self._video_reader.readexactly(4), timeout=5.0)
-            self.codec_id = parse_video_codec_header(codec_hdr)
-            if self.codec_id is None:
-                raise RuntimeError("scrcpy-server disabled video stream (code=0)")
+            if self.options.control:
+                self._ctrl_reader, self._ctrl_writer = await asyncio.wait_for(
+                    asyncio.open_connection(host, port), timeout=3.0
+                )
+
+            if self.options.send_device_meta:
+                raw_name = await asyncio.wait_for(
+                    self._video_reader.readexactly(DEVICE_NAME_FIELD_LENGTH), timeout=5.0
+                )
+                self.device_name = parse_device_name(raw_name)
+
+            if self.options.send_codec_meta:
+                codec_hdr = await asyncio.wait_for(self._video_reader.readexactly(4), timeout=5.0)
+                self.codec_id = parse_video_codec_header(codec_hdr)
+                if self.codec_id is None:
+                    raise RuntimeError("scrcpy-server disabled video stream (code=0)")
+        except Exception:
+            await self._close_sockets()
+            raise
 
         if start_decoder:
             codec_name = self.codec_id.ffmpeg_name if self.codec_id else self.options.video_codec

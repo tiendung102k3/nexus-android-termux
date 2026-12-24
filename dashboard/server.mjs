@@ -146,6 +146,8 @@ const server = http.createServer(async (req, res) => {
       const allowedTools = new Set([
         "device_register",
         "device_disconnect",
+        "stream_start",
+        "stream_stop",
         "observe_state",
         "observe_elements",
         "observe_snapshot",

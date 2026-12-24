@@ -1,6 +1,6 @@
 {
   "name": "nexus-android-termux",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Termux ARM64 Android Control MCP Engine (Python + Node.js)",

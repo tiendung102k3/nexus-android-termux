@@ -1,4 +1,4 @@
-# Nexus Android Termux (`v0.3.0`)
+# Nexus Android Termux (`v0.3.1`)
 
 A dedicated **Android Control MCP Engine for Termux ARM64**, built on **Python 3.11+ & Node.js 20+** with zero mandatory third-party dependencies and zero native compilation required.
 
@@ -15,8 +15,8 @@ Use one Android device running Termux as a low-latency AI automation host to con
 ### Option 1 — Download the Release Tarball (Recommended)
 
 ```bash
-curl -fsSLO https://github.com/tiendung102k3/nexus-android-termux/releases/download/v0.3.0/nexus-android-termux-v0.3.0.tar.gz
-tar -xzf nexus-android-termux-v0.3.0.tar.gz
+curl -fsSLO https://github.com/tiendung102k3/nexus-android-termux/releases/download/v0.3.1/nexus-android-termux-v0.3.1.tar.gz
+tar -xzf nexus-android-termux-v0.3.1.tar.gz
 cd nexus-android-termux
 bash install.sh
 ```
@@ -77,19 +77,19 @@ python3 -m nexus_engine dashboard --host 127.0.0.1 --port 8780 --mcp-url http://
 
 ---
 
-## Verified Tests & ARM64 Benchmarks
+## Verified Tests & Live Hardware Results (Termux ARM64)
 
-Measured on **Android 13 ARM64 (8 cores, 3.7 GB RAM, Python 3.14.10, Node v24.24.0, FFmpeg 9.1)**:
+Measured directly inside **Termux (`u0_a405`, Android 13 ARM64, Python 3.14.11, Node v26.15.1, FFmpeg 9.1, adb 37.0.1)**:
 
-- **Test Suite:** **`34/34` passed in `8.183s`** (`npm test` / `python3 -m unittest discover -s tests -v`).
-- **Component Benchmarks** (`benchmarks/results_android_arm64.json`):
-  - `INJECT_TOUCH_EVENT` wire pack: **`4.40 µs/op`** (**227,239 ops/s**); `encode_text_smart`: **`2.39 µs/op`**.
-  - FFmpeg `720×1280` H.264 decode: **`149.4 FPS`** (`sw_cpu` `h264` ARM NEON) / **`149.7 FPS`** (`hw_auto` fallback).
-  - Pure-Python Tier-0 Vision: `96×170` stride 2 mean **`10.10 ms`** (**`99.0 FPS`**); `160×284` stride 4 mean **`14.10 ms`** (**`70.9 FPS`**).
-- **Multi-Device Soak Benchmark** (`benchmarks/soak_results_android_arm64.json`):
-  - 3 concurrent device sessions × 120 frames (`360` total): **`68.0` aggregate FPS** (`mean 14.69 ms`, `p50 14.42 ms`, `p95 16.26 ms`, `p99 18.13 ms`).
-  - Event-driven gating: `360` Tier-0 runs vs `3` Tier-2 runs (**`0.83%` trigger rate — `99.17%` heavy frames skipped**).
-  - Peak RSS: `27.43 MB → 27.57 MB` (**`+0.14 MB` delta**).
+- **Test Suite:** **`34/34` passed in `27.076s`** (`npm test`).
+- **Live Wireless ADB `scrcpy v5.1` Stream Test** (`192.168.1.71:36797`, Redmi `21061119AG`, Android 13):
+  - Handshake + `scrcpy-server-v5.1` push + live H.264 stream (`320×720`): **`87` packets (`433 KB`) / `81` decoded frames** in `2.5s`, **`24` tracked UI elements** via ByteTrack.
+- **Component Benchmarks (inside Termux):**
+  - `INJECT_TOUCH_EVENT` wire pack: **`4.93 µs/op`** (**202,702 ops/s**)
+  - FFmpeg `720×1280` H.264 decode: **`152.9 FPS`** (`sw_cpu` `h264` ARM NEON)
+  - Pure-Python Tier-0 Vision: `96×170` stride 2 **`8.43 ms`** (**`118.7 FPS`**); `160×284` stride 4 **`8.38 ms`** (**`119.3 FPS`**)
+- **Multi-Device Soak Benchmark (inside Termux, 3 devices × 120 frames):**
+  - **`82.6` aggregate FPS**, **`0.83%` Tier-2 trigger rate** (**`99.17%` heavy frames skipped**), **`+0.14 MB`** peak RSS delta.
 
 ---
 

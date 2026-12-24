@@ -47,6 +47,17 @@ TOOLS: list[dict[str, Any]] = [
     _tool_def("device_disconnect", "Disconnect Wireless ADB target and remove managed session.", {"device_id": {"type": "string"}}, ["device_id"]),
     _tool_def("device_health", "Return compact session metrics, ring buffer stats, and current UI phase.", {"device_id": {"type": "string"}}, ["device_id"]),
     _tool_def(
+        "stream_start",
+        "Start live scrcpy v5.1 video + control stream over ADB for a registered device.",
+        {
+            "device_id": {"type": "string"},
+            "decoder_width": {"type": "integer", "default": 160},
+            "decoder_height": {"type": "integer", "default": 284},
+        },
+        ["device_id"],
+    ),
+    _tool_def("stream_stop", "Stop active scrcpy v5.1 stream and clean up ADB forward.", {"device_id": {"type": "string"}}, ["device_id"]),
+    _tool_def(
         "stream_configure",
         "Adjust stream resolution/FPS/bitrate profile (or auto-select via ResourceGovernor).",
         {
@@ -256,6 +267,11 @@ class NexusMcpServer:
 
         if name == "device_health":
             return session.health(), False
+        if name == "stream_start":
+            res = await session.start_stream(int(args.get("decoder_width", 160)), int(args.get("decoder_height", 284)))
+            return res, False
+        if name == "stream_stop":
+            return await session.stop_stream(), False
         if name == "stream_configure":
             if args.get("auto_govern"):
                 active = any(t["status"] == "running" for t in session.executor.list_tasks())

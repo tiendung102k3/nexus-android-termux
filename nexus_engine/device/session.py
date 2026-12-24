@@ -24,6 +24,7 @@ from nexus_engine.protocol.scrcpy_wire import (
     encode_text_smart,
 )
 from nexus_engine.state.vse import VisualStateEngine
+from nexus_engine.transport.scrcpy_session import ScrcpyOptions, ScrcpyStreamSession
 from nexus_engine.u2_bridge.client import LazyU2Bridge
 from nexus_engine.vision.detector import PluggableUiDetector
 from nexus_engine.vision.fusion import fuse_elements
@@ -77,6 +78,8 @@ class DeviceSession:
         self.executor = ContinuousExecutor(device_id=device_id, vse=self.vse, adapter=self, policy=self.policy)
 
         self._control_writer: asyncio.StreamWriter | None = None
+        self._scrcpy_session: ScrcpyStreamSession | None = None
+        self._ingest_task: asyncio.Task[None] | None = None
         self._clip_seq = 0
         self.control_packets_sent = 0
         self.last_text_route: str | None = None
@@ -92,6 +95,70 @@ class DeviceSession:
     def detach_control_writer(self) -> None:
         self._control_writer = None
         self.connected = False
+
+    async def start_stream(self, decoder_w: int = 160, decoder_h: int = 284) -> dict[str, Any]:
+        """Start live scrcpy v5.1 stream over ADB and feed frames continuously into VSE."""
+        if self._scrcpy_session is not None and self.connected:
+            return {"ok": True, "already_running": True, "screen": f"{self.screen_width}x{self.screen_height}"}
+
+        def _on_meta(meta: Any) -> None:
+            if meta.width > 0 and meta.height > 0:
+                self.screen_width = meta.width
+                self.screen_height = meta.height
+
+        opts = ScrcpyOptions(
+            max_size=self.profile.max_size,
+            max_fps=self.profile.max_fps,
+            video_bit_rate=self.profile.bitrate,
+            video_codec=self.profile.codec,
+            decoder_out_width=decoder_w,
+            decoder_out_height=decoder_h,
+            decoder_pix_fmt="gray",
+            control=True,
+        )
+        sess = ScrcpyStreamSession(serial=self.device_id, options=opts, on_session_meta=_on_meta)
+        await sess.start_over_adb()
+        self._scrcpy_session = sess
+        if sess.control_writer is not None:
+            self.attach_control_writer(sess.control_writer)
+        if sess.current_width > 0 and sess.current_height > 0:
+            self.screen_width = sess.current_width
+            self.screen_height = sess.current_height
+        self._ingest_task = asyncio.create_task(self._live_ingest_loop(sess))
+        return {
+            "ok": True,
+            "device_id": self.device_id,
+            "device_name": sess.device_name,
+            "codec": sess.codec_id.ffmpeg_name if sess.codec_id else self.profile.codec,
+            "screen": f"{self.screen_width}x{self.screen_height}",
+        }
+
+    async def stop_stream(self) -> dict[str, Any]:
+        if self._ingest_task and not self._ingest_task.done():
+            self._ingest_task.cancel()
+            try:
+                await self._ingest_task
+            except asyncio.CancelledError:
+                pass
+        self._ingest_task = None
+        if self._scrcpy_session is not None:
+            await self._scrcpy_session.close()
+            self._scrcpy_session = None
+        self.detach_control_writer()
+        return {"ok": True, "device_id": self.device_id, "stopped": True}
+
+    async def _live_ingest_loop(self, sess: ScrcpyStreamSession) -> None:
+        last_seq = 0
+        try:
+            while self._scrcpy_session is sess:
+                if sess.decoder is not None:
+                    fr = sess.decoder.latest_frame()
+                    if fr is not None and fr.seq != last_seq:
+                        last_seq = fr.seq
+                        await self.ingest_raw_frame(fr.width, fr.height, fr.pix_fmt, fr.data)
+                await asyncio.sleep(0.015)
+        except asyncio.CancelledError:
+            pass
 
     async def _send_control(self, payload: bytes) -> None:
         if self._control_writer is None:
